@@ -1,22 +1,11 @@
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, Body
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from model_utils import predict_iris
+from datetime import datetime
 
 app = FastAPI(title="Iris Classifier")
 templates = Jinja2Templates(directory="templates")
-
-
-@app.get("/", response_class=HTMLResponse)
-async def read_form(request: Request):
-    """Отображение пустой формы"""
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={"prediction": None}
-    )
-
-
 @app.post("/", response_class=HTMLResponse)
 async def predict(
         request: Request,
@@ -25,7 +14,6 @@ async def predict(
         petal_length: float = Form(...),
         petal_width: float = Form(...)
 ):
-    """Обработка формы и вывод результата"""
     features = [sepal_length, sepal_width, petal_length, petal_width]
 
     try:
@@ -34,6 +22,15 @@ async def predict(
     except Exception as e:
         prediction = None
         error = str(e)
+
+    # Сохраняем введённые данные в файл
+    with open("data.txt", "a", encoding="utf-8") as f:
+        f.write(
+            f"{datetime.now().isoformat()} | "
+            f"sepal_length={sepal_length}, sepal_width={sepal_width}, "
+            f"petal_length={petal_length}, petal_width={petal_width} | "
+            f"prediction={prediction}\n"
+        )
 
     return templates.TemplateResponse(
         request=request,
